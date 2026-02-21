@@ -1,0 +1,232 @@
+/* ─── Display Zone: Live2D Hologram Area ─────────────────────────────────── */
+
+@layer components {
+
+  /* ── Outer container ─────────────────────────────────────────────────────── */
+  .display-zone {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, #0d0d1a 0%, #130d2e 50%, #0d0d1a 100%);
+    border-bottom: 1px solid var(--tako-border);
+    overflow: hidden;
+    flex-shrink: 0;
+    height: 280px;
+  }
+
+  /* Ambient grid background */
+  .display-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(168, 85, 247, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(168, 85, 247, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  /* Radial glow from center */
+  .display-zone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(168, 85, 247, 0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ── Glow rings ──────────────────────────────────────────────────────────── */
+  .glow-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(168, 85, 247, 0.15);
+    animation: pulse-ring 4s ease-in-out infinite;
+  }
+
+  .ring-1 { width: 120px; height: 120px; animation-delay: 0s; }
+  .ring-2 { width: 180px; height: 180px; animation-delay: 0.8s; border-color: rgba(168, 85, 247, 0.08); }
+  .ring-3 { width: 240px; height: 240px; animation-delay: 1.6s; border-color: rgba(168, 85, 247, 0.04); }
+
+  @keyframes pulse-ring {
+    0%, 100% { transform: scale(1); opacity: 0.6; }
+    50% { transform: scale(1.05); opacity: 1; }
+  }
+
+  /* ── Live2D canvas container ─────────────────────────────────────────────── */
+  .live2d-container {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .live2d-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  /* ── Fallback avatar (shown when Live2D fails) ───────────────────────────── */
+  .avatar-fallback {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+
+  .avatar-orb {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4c1d95, #7c3aed, #a855f7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+      0 0 20px rgba(168, 85, 247, 0.5),
+      0 0 40px rgba(168, 85, 247, 0.2),
+      inset 0 1px 0 rgba(255,255,255,0.1);
+    position: relative;
+    z-index: 10;
+    animation: orb-float 3s ease-in-out infinite;
+  }
+
+  @keyframes orb-float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .avatar-orb-inner {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #5b21b6, #8b5cf6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,0.1);
+    font-size: 1.75rem;
+  }
+
+  .avatar-scan-line {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(168, 85, 247, 0.8), transparent);
+    animation: scan 2s linear infinite;
+    top: 0;
+  }
+
+  @keyframes scan {
+    0% { top: 0; opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+
+  /* ── HUD decorations ─────────────────────────────────────────────────────── */
+  .hud-corner {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-color: rgba(168, 85, 247, 0.5);
+    border-style: solid;
+    z-index: 25;
+  }
+
+  .hud-tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
+  .hud-tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
+  .hud-bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
+  .hud-br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
+
+  .hud-label {
+    position: absolute;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: rgba(168, 85, 247, 0.5);
+    font-family: ui-monospace, monospace;
+    z-index: 25;
+  }
+
+  .hud-label-tl { top: 14px; left: 32px; }
+  .hud-label-tr { top: 14px; right: 32px; }
+
+  /* ── Companion identity overlay ──────────────────────────────────────────── */
+  .companion-identity-overlay {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .companion-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: white;
+    text-shadow: 0 0 20px rgba(168, 85, 247, 0.6);
+  }
+
+  .companion-subtitle {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: rgba(168, 85, 247, 0.7);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  /* ── Hologram scanline overlay ───────────────────────────────────────────── */
+  .hologram-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(168, 85, 247, 0.015) 2px,
+      rgba(168, 85, 247, 0.015) 4px
+    );
+    animation: hologram-flicker 8s ease-in-out infinite;
+  }
+
+  @keyframes hologram-flicker {
+    0%, 95%, 100% { opacity: 1; }
+    96% { opacity: 0.85; }
+    97% { opacity: 1; }
+    98% { opacity: 0.9; }
+    99% { opacity: 1; }
+  }
+
+  /* ── Status dot ──────────────────────────────────────────────────────────── */
+  .status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 6px #4ade80;
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+}

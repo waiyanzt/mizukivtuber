@@ -1,11 +1,11 @@
 {
-  "name": "hana-ai-companion",
+  "name": "takodachi-ai-companion",
   "version": "1.0.0",
-  "description": "Hana - AI Companion Chat App powered by Claude",
-  "main": "server.js",
+  "description": "Takodachi - AI Companion Chat App powered by Claude",
+  "main": "server/index.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js",
+    "start": "node server/index.js",
+    "dev": "nodemon server/index.js",
     "css:build": "tailwindcss -i ./src/input.css -o ./public/css/style.css",
     "css:watch": "tailwindcss -i ./src/input.css -o ./public/css/style.css --watch"
   },

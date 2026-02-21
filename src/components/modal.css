@@ -1,0 +1,92 @@
+/* ─── Memory Modal ────────────────────────────────────────────────────────── */
+
+@layer components {
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    animation: fade-in 0.2s ease;
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal {
+    background: #13131f;
+    border: 1px solid rgba(168, 85, 247, 0.3);
+    border-radius: 1rem;
+    width: 90%;
+    max-width: 400px;
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(168, 85, 247, 0.1);
+    animation: modal-in 0.2s ease;
+  }
+
+  @keyframes modal-in {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid rgba(168, 85, 247, 0.15);
+  }
+
+  .modal-header h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: white;
+    letter-spacing: 0.05em;
+  }
+
+  .modal-body {
+    padding: 1rem 1.25rem;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .memory-fact {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid rgba(168, 85, 247, 0.08);
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  .memory-fact::before {
+    content: '◆';
+    color: rgba(168, 85, 247, 0.5);
+    font-size: 0.5rem;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .memory-empty {
+    text-align: center;
+    color: rgba(168, 85, 247, 0.4);
+    font-size: 0.8rem;
+    padding: 1rem 0;
+  }
+
+  .loading-text {
+    color: rgba(168, 85, 247, 0.4);
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 1rem 0;
+  }
+}

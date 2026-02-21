@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hana — AI Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       Live2D Dependencies
+       Load order: Cubism Core → PixiJS → pixi-live2d-display
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- Live2D Cubism Core (required for .moc3 rendering) -->
+  <script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
+  <!-- PixiJS v7 (rendering engine) -->
+  <script src="https://cdn.jsdelivr.net/npm/pixi.js@7/dist/pixi.min.js"></script>
+  <!-- pixi-live2d-display (bridges PixiJS + Cubism SDK) -->
+  <script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js"></script>
+</head>
+<body class="h-screen flex flex-col overflow-hidden" style="background-color: #0d0d1a;">
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       APP CONTAINER
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="flex flex-col h-full w-full max-w-lg mx-auto">
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         DISPLAY ZONE — Live2D Hologram Area
+         ┌─────────────────────────────────────────────────────────────┐
+         │  To swap the model: update MODEL_PATH in public/js/live2d.js │
+         │  The #live2d-container and canvas stay; only the model path  │
+         │  needs to change for a different character.                  │
+         └─────────────────────────────────────────────────────────────┘
+         ═══════════════════════════════════════════════════════════════ -->
+    <div class="display-zone" id="display-zone">
+
+      <!-- HUD decorations (always visible) -->
+      <div class="hud-corner hud-tl"></div>
+      <div class="hud-corner hud-tr"></div>
+      <div class="hud-corner hud-bl"></div>
+      <div class="hud-corner hud-br"></div>
+      <div class="hud-label hud-label-tl">SYS.ACTIVE</div>
+      <div class="hud-label hud-label-tr">v1.0</div>
+
+      <!-- Ambient glow rings (behind model) -->
+      <div class="glow-ring ring-1"></div>
+      <div class="glow-ring ring-2"></div>
+      <div class="glow-ring ring-3"></div>
+
+      <!-- ╔══════════════════════════════════════════════════════════╗
+           ║  LIVE2D CONTAINER — id="live2d-container"               ║
+           ║  The canvas renders the Takodachi model here.           ║
+           ║  To swap model: change MODEL_PATH in live2d.js          ║
+           ╚══════════════════════════════════════════════════════════╝ -->
+      <div id="live2d-container" class="live2d-container">
+        <canvas id="live2d-canvas" class="live2d-canvas"></canvas>
+
+        <!-- Fallback avatar shown if Live2D fails to load -->
+        <div id="avatar-fallback" class="avatar-fallback">
+          <div class="avatar-orb">
+            <div class="avatar-orb-inner">
+              <span class="avatar-kanji">花</span>
+            </div>
+          </div>
+          <div class="avatar-scan-line"></div>
+        </div>
+      </div>
+
+      <!-- Hana identity overlay -->
+      <div class="hana-identity-overlay">
+        <h1 class="hana-name">HANA <span class="hana-name-jp">花</span></h1>
+        <p class="hana-subtitle">
+          AI Companion · <span class="status-dot"></span> <span id="hana-status-text">Loading...</span>
+        </p>
+      </div>
+
+      <!-- Hologram scanline overlay effect -->
+      <div class="hologram-overlay" aria-hidden="true"></div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         CHAT ZONE — Conversation bubbles
+         ═══════════════════════════════════════════════════════════════════ -->
+    <div class="flex flex-col flex-1 overflow-hidden" style="background-color: #0d0d1a;">
+
+      <!-- Chat header -->
+      <div class="chat-header">
+        <div class="flex items-center gap-2">
+          <div class="chat-avatar-mini">花</div>
+          <div>
+            <span class="chat-header-name">Hana</span>
+            <span class="chat-header-status">
+              <span class="status-dot-sm"></span> Active
+            </span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="btn-icon" id="btn-memory" title="View Memory">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/>
+              <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/>
+            </svg>
+          </button>
+          <button class="btn-icon btn-danger" id="btn-clear-memory" title="Clear Memory">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14H6L5 6"/>
+              <path d="M10 11v6M14 11v6"/>
+              <path d="M9 6V4h6v2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages area -->
+      <div class="chat-messages flex-1" id="chat-messages">
+        <div class="welcome-message">
+          <div class="welcome-icon">花</div>
+          <p>Hana is ready to chat~</p>
+          <p class="welcome-sub">Say hello to begin your conversation!</p>
+        </div>
+      </div>
+
+      <!-- Typing indicator -->
+      <div class="typing-indicator" id="typing-indicator" style="display:none;">
+        <div class="chat-avatar-mini small">花</div>
+        <div class="typing-bubble">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         INPUT ZONE — Message input + send button
+         Future: Replace btn-voice placeholder with Web Audio API mic input
+         ═══════════════════════════════════════════════════════════════════ -->
+    <div class="input-zone">
+      <div class="input-container">
+
+        <!-- Voice button placeholder — future: Web Audio API / WebRTC -->
+        <button class="btn-voice" id="btn-voice" title="Voice input (coming soon)" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+        </button>
+
+        <textarea
+          id="message-input"
+          class="message-input"
+          placeholder="Say something to Hana..."
+          rows="1"
+          maxlength="2000"
+        ></textarea>
+
+        <button class="btn-send" id="btn-send" title="Send message">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+      <p class="input-hint">
+        Press <kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line
+      </p>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       MEMORY MODAL
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="memory-modal" style="display:none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🧠 Hana's Memory</h3>
+        <button class="btn-icon" id="btn-close-modal">✕</button>
+      </div>
+      <div class="modal-body" id="memory-content">
+        <p class="loading-text">Loading memory...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       Scripts — load order matters
+       1. live2d.js  — defines window.HanaLive2D API
+       2. app.js     — uses window.HanaLive2D
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <script src="js/live2d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

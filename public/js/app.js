@@ -1,5 +1,5 @@
 /**
- * Takodachi AI Companion — App Entry Point
+ * Mizuki AI Companion — App Entry Point
  * ─────────────────────────────────────────────────────────────────────────────
  * Thin orchestrator that initializes all modules and wires up global events.
  *

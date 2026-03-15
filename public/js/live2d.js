@@ -1,32 +1,24 @@
 /**
- * Hana AI Companion — Live2D Takodachi Controller
+ * Mizuki AI Companion — Live2D Controller
  * ─────────────────────────────────────────────────
  * Handles:
- *  - Loading the Takodachi Live2D model via pixi-live2d-display
+ *  - Loading the Mizuki Live2D model via pixi-live2d-display
  *  - Playing idle motion on loop
  *  - Mouse/cursor tracking (eyes follow cursor)
- *  - Expression switching based on chat context
- *  - Lip sync simulation when Hana speaks
+ *  - Lip sync simulation when Mizuki speaks
  *
  * Future extensibility:
- *  - Swap model: change MODEL_PATH to point to a different .model3.json
  *  - Add voice-driven lip sync via Web Audio API amplitude analysis
- *  - Add more expressions mapped to emotional keywords
+ *  - Add expressions to mizuki.model3.json and map them to keywords
  *  - Hologram shader effects via PixiJS filters
  */
 
-const MODEL_PATH = '/models/Takodachi/takodachi.model3.json';
+const MODEL_PATH = '/models/Mizuki/mizuki.model3.json';
 
 // ─── Expression → Keyword Mapping ────────────────────────────────────────────
-// Maps Hana's reply keywords to Takodachi expressions
-const EXPRESSION_MAP = [
-  { keywords: ['blush', 'love', 'cute', 'kawaii', 'sweet', 'thank', 'happy', 'glad', 'yay', '❤', '💕', '😊'], expression: 'Blush' },
-  { keywords: ['plead', 'sorry', 'gomen', 'sad', 'miss', 'please', 'help', 'worried', '🥺', '😢', '😭'], expression: 'Plead' },
-  { keywords: ['wow', 'amazing', 'surprise', 'really', 'whoa', 'oh!', 'eyes', '😲', '👀', '✨'], expression: 'Eyes Open' },
-  { keywords: ['cozy', 'relax', 'coffee', 'tea', 'drink', 'mug', 'warm', 'morning', '☕', '🍵'], expression: 'mug' },
-  { keywords: ['sleep', 'tired', 'rest', 'blanket', 'comfy', 'snug', 'night', '😴', '🌙', '💤'], expression: 'blanket' },
-  { keywords: ['strong', 'power', 'muscle', 'go', 'fight', 'you can', 'believe', 'cheer', '💪', '🔥'], expression: 'expression1' },
-];
+// Mizuki currently has no expressions defined in the model.
+// Add entries here once expressions are added to mizuki.model3.json.
+const EXPRESSION_MAP = [];
 
 // ─── State ────────────────────────────────────────────────────────────────────
 let live2dApp = null;
@@ -67,7 +59,7 @@ async function initLive2D() {
       resolution: window.devicePixelRatio || 1,
     });
 
-    // Load the Takodachi model
+    // Load the Mizuki model
     live2dModel = await Live2DModel.from(MODEL_PATH, {
       autoInteract: false, // We handle interaction manually
     });
@@ -93,7 +85,7 @@ async function initLive2D() {
     };
 
     isModelLoaded = true;
-    console.log('[Live2D] Takodachi model loaded successfully ✨');
+    console.log('[Live2D] Mizuki model loaded successfully ✨');
 
     // Hide fallback, show canvas
     const fallback = document.getElementById('avatar-fallback');

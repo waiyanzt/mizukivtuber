@@ -1,5 +1,5 @@
 /**
- * Takodachi AI Companion — Server Entry Point
+ * Mizuki AI Companion — Server Entry Point
  * ─────────────────────────────────────────────────────────────────────────────
  * Sets up Express app, middleware, static files, and routes.
  * All business logic lives in server/routes/, server/services/, etc.

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useDebugStore } from '../store/useDebugStore';
 import { PARAMETER_DEFINITIONS } from '../store/parameterDefinitions';
 import { pushLiveValues } from '../store/liveParamSync';
+import { lerp, easingMap } from '../utils/easingFunctions';
 
 declare global {
   interface Window { PIXI: any; }
@@ -53,6 +54,11 @@ export const PreviewPanel = React.memo(() => {
 
   const values = useDebugStore(s => s.values);
   const isLive = useDebugStore(s => s.isLive);
+  const easingType = useDebugStore(s => s.easingType);
+  const presetTransitionKey = useDebugStore(s => s.presetTransitionKey);
+
+  const isTransitioningRef = useRef(false);
+  const transitionRafRef   = useRef(0);
 
   // ── Core: write current zoom+pan onto the model ───────────────────────────
   const applyTransform = useCallback(() => {
@@ -217,6 +223,7 @@ export const PreviewPanel = React.memo(() => {
 
     const onMouseUp = (e: MouseEvent) => {
       if (e.button !== 0) return;
+      if (!dragStart.current) return; // mousedown didn't originate on the canvas
       if (!didDrag.current && zoomRef.current <= 1.01) {
         // Single click at 1× → zoom 2× centred on cursor
         const r = el.getBoundingClientRect();
@@ -246,8 +253,54 @@ export const PreviewPanel = React.memo(() => {
     return () => window.removeEventListener('keydown', onKey);
   }, [resetView]);
 
-  // ── Apply slider values to model ──────────────────────────────────────────
+  // ── Animated transition when a preset is applied ──────────────────────────
+  // NOTE: must be declared BEFORE the slider effect so it runs first and can
+  // set isTransitioningRef before the slider effect checks it.
   useEffect(() => {
+    if (presetTransitionKey === 0) return; // initial mount — no animation needed
+    const core = modelRef.current?.internalModel?.coreModel;
+    if (!core) return;
+
+    // Capture current core values as the animation start point
+    const from: Record<string, number> = {};
+    PARAMETER_DEFINITIONS.forEach(p => {
+      if (!MOTION_PARAM_IDS.has(p.id)) {
+        try { from[p.id] = core.getParameterValueById(p.id) ?? p.default; } catch { from[p.id] = p.default; }
+      }
+    });
+
+    const duration = (values['TransitionDuration'] ?? 0.5) * 1000;
+    const easingFn = easingMap[easingType] ?? easingMap['easeOut'];
+    const startTime = performance.now();
+
+    isTransitioningRef.current = true;
+    cancelAnimationFrame(transitionRafRef.current);
+
+    const animate = () => {
+      const c = modelRef.current?.internalModel?.coreModel;
+      if (!c) { isTransitioningRef.current = false; return; }
+      const t = Math.min((performance.now() - startTime) / duration, 1);
+      const easedT = easingFn(t);
+      PARAMETER_DEFINITIONS.forEach(p => {
+        if (!MOTION_PARAM_IDS.has(p.id)) {
+          try { c.setParameterValueById(p.id, lerp(from[p.id] ?? p.default, values[p.id] ?? p.default, easedT)); } catch {}
+        }
+      });
+      if (t < 1) {
+        transitionRafRef.current = requestAnimationFrame(animate);
+      } else {
+        isTransitioningRef.current = false;
+      }
+    };
+
+    transitionRafRef.current = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(transitionRafRef.current);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetTransitionKey]); // intentional: values/easingType captured via closure at transition start
+
+  // ── Apply slider values to model instantly (skips during preset transition) ─
+  useEffect(() => {
+    if (isTransitioningRef.current) return;
     const core = modelRef.current?.internalModel?.coreModel;
     if (!core) return;
     PARAMETER_DEFINITIONS.forEach(p => {

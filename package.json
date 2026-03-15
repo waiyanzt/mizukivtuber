@@ -2,10 +2,10 @@
   "name": "project-mizuki",
   "version": "1.0.0",
   "description": "Project Mizuki — Live2D AI companion powered by Claude, PixiJS, and MediaPipe FaceMesh",
-  "main": "server.js",
+  "main": "server/index.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js",
+    "start": "node server/index.js",
+    "dev": "nodemon server/index.js",
     "css:build": "tailwindcss -i ./src/input.css -o ./public/css/style.css",
     "css:watch": "tailwindcss -i ./src/input.css -o ./public/css/style.css --watch"
   },

@@ -4,12 +4,15 @@
  * Thin orchestrator that initializes all modules and wires up global events.
  *
  * Module load order (defined in index.html):
- *  1. modules/config.js   — CompanionConfig (character settings)
- *  2. modules/ui.js       — UI (DOM helpers)
- *  3. modules/chat.js     — Chat (API + history)
- *  4. modules/memory.js   — Memory (modal)
- *  5. modules/input.js    — Input (textarea, send, voice)
- *  6. modules/live2d.js   — CompanionLive2D (model rendering)
+ *  ── AI Assistant ──────────────────────────────────────────────────────────
+ *  1. js/ai/config.js     — CompanionConfig (character settings)
+ *  2. js/ai/ui.js         — UI (DOM helpers)
+ *  3. js/ai/chat.js       — Chat (API + history)
+ *  4. js/ai/memory.js     — Memory (modal)
+ *  5. js/ai/input.js      — Input (textarea, send, voice)
+ *  ── Live2D ────────────────────────────────────────────────────────────────
+ *  6. js/live2d/companion-live2d.js — CompanionLive2D (model rendering)
+ *  ── Orchestrator ──────────────────────────────────────────────────────────
  *  7. app.js              — This file (init + global event wiring)
  */
 

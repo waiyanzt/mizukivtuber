@@ -3,10 +3,10 @@ import ExpressionsDebugPage from './pages/debug/ExpressionsDebugPage';
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/debug">
       <Routes>
-        <Route path="/" element={<Navigate to="/debug/expressions" replace />} />
-        <Route path="/debug/expressions" element={<ExpressionsDebugPage />} />
+        <Route path="/" element={<Navigate to="/expressions" replace />} />
+        <Route path="/expressions" element={<ExpressionsDebugPage />} />
       </Routes>
     </BrowserRouter>
   );

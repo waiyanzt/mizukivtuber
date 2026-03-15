@@ -5,6 +5,9 @@ import type { Preset } from '../types/Preset';
 import type { Keyframe } from '../types/Keyframe';
 
 interface DebugState {
+  // Incremented each time applyPreset is called — used to trigger animated transitions
+  presetTransitionKey: number;
+
   // Parameter values
   values: Record<string, number>;
   setValue: (id: string, value: number) => void;
@@ -117,14 +120,17 @@ export const useDebugStore = create<DebugState>()(
       },
       deleteCustomPreset: (id) => set(state => ({ customPresets: state.customPresets.filter(p => p.id !== id) })),
 
+      presetTransitionKey: 0,
+
       previewPreset: null,
       setPreviewPreset: (preset) => set({ previewPreset: preset }),
       applyPreset: (preset) => {
-        set({
+        set(state => ({
           values: { ...buildDefaultValues(), ...preset.parameters },
           easingType: (preset.motion.EasingType as EasingType) ?? 'easeOut',
           previewPreset: null,
-        });
+          presetTransitionKey: state.presetTransitionKey + 1,
+        }));
       },
 
       isLive: true,

@@ -23,6 +23,14 @@ app.use(express.static(path.join(__dirname, '../public')));
 app.use('/chat', require('./routes/chat'));
 app.use('/memory', require('./routes/memory'));
 
+// ─── Live2D Debug Panel ───────────────────────────────────────────────────────
+// Available at http://localhost:PORT/debug
+// To rebuild the panel: cd live2d-debug-panel && npm run build
+app.use('/debug', express.static(path.join(__dirname, '../live2d-debug-panel/dist')));
+app.get('/debug/*', (_req, res) => {
+  res.sendFile(path.join(__dirname, '../live2d-debug-panel/dist/index.html'));
+});
+
 // ─── Start Server ─────────────────────────────────────────────────────────────
 app.listen(PORT, () => {
   console.log(`\n✨ ${companion.name} is awake! Server running at http://localhost:${PORT}\n`);

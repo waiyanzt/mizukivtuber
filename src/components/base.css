@@ -2,18 +2,18 @@
 
 @layer base {
   :root {
-    --tako-glow: #a855f7;
-    --tako-glow-soft: rgba(168, 85, 247, 0.3);
-    --tako-accent: #c084fc;
-    --tako-bg-deep: #0d0d1a;
-    --tako-bg-card: #13131f;
-    --tako-border: rgba(168, 85, 247, 0.2);
+    --mizuki-glow: #a855f7;
+    --mizuki-glow-soft: rgba(168, 85, 247, 0.3);
+    --mizuki-accent: #c084fc;
+    --mizuki-bg-deep: #0d0d1a;
+    --mizuki-bg-card: #13131f;
+    --mizuki-border: rgba(168, 85, 247, 0.2);
   }
 
   html, body {
     height: 100%;
     overflow: hidden;
-    background-color: var(--tako-bg-deep);
+    background-color: var(--mizuki-bg-deep);
     font-family: 'Inter', 'Noto Sans JP', ui-sans-serif, system-ui, sans-serif;
   }
 }

@@ -16,7 +16,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 // ─── Persona System Prompt ────────────────────────────────────────────────────
-const HANA_SYSTEM_PROMPT = `You are Hana, a warm and playful AI companion. 
+const MIZUKI_SYSTEM_PROMPT = `You are Mizuki, a warm and playful AI companion.
 
 Personality traits:
 - Warm, caring, and genuinely interested in the user's life
@@ -33,7 +33,7 @@ Guidelines:
 - Never break character or mention being an AI unless directly asked
 - If asked if you're an AI, respond playfully but honestly
 
-You are Hana. Begin every conversation with warmth and curiosity.`;
+You are Mizuki. Begin every conversation with warmth and curiosity.`;
 
 // ─── Memory Helpers ───────────────────────────────────────────────────────────
 function loadMemory() {
@@ -94,7 +94,7 @@ app.post('/chat', async (req, res) => {
 
   const memory = loadMemory();
   const memoryContext = formatMemoryForPrompt(memory);
-  const systemPrompt = HANA_SYSTEM_PROMPT + memoryContext;
+  const systemPrompt = MIZUKI_SYSTEM_PROMPT + memoryContext;
 
   // Build messages array from history + new message
   const messages = [
@@ -125,7 +125,7 @@ app.post('/chat', async (req, res) => {
     res.json({ reply, model: 'claude-sonnet-4-6' });
   } catch (err) {
     console.error('Chat error:', err.message);
-    res.status(500).json({ error: 'Failed to get response from Hana.' });
+    res.status(500).json({ error: 'Failed to get response from Mizuki.' });
   }
 });
 
@@ -143,5 +143,5 @@ app.delete('/memory', (req, res) => {
 
 // ─── Start Server ─────────────────────────────────────────────────────────────
 app.listen(PORT, () => {
-  console.log(`\n✨ Hana is awake! Server running at http://localhost:${PORT}\n`);
+  console.log(`\n✨ Mizuki is awake! Server running at http://localhost:${PORT}\n`);
 });

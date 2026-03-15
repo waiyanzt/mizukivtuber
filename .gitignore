@@ -1,0 +1,21 @@
+# Environment
+.env
+
+# Runtime data
+memory.json
+
+# Dependencies
+node_modules/
+live2d-debug-panel/node_modules/
+
+# Build output
+live2d-debug-panel/dist/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo

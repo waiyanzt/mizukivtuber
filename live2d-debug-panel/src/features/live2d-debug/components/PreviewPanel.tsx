@@ -196,7 +196,6 @@ export const PreviewPanel = React.memo(() => {
 
     const onMouseDown = (e: MouseEvent) => {
       if (e.button !== 0) return;
-      const rect = el.getBoundingClientRect();
       dragStart.current = {
         x: e.clientX, y: e.clientY,
         px: panX.current, py: panY.current,

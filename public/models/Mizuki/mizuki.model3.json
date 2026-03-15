@@ -1,0 +1,26 @@
+{
+	"Version": 3,
+	"FileReferences": {
+		"Moc": "mizuki.moc3",
+		"Textures": [
+			"mizuki.4096/texture_00.png",
+			"mizuki.4096/texture_01.png",
+			"mizuki.4096/texture_02.png"
+		],
+		"Physics": "mizuki.physics3.json",
+		"DisplayInfo": "mizuki.cdi3.json",
+		"Expressions": []
+	},
+	"Groups": [
+		{
+			"Target": "Parameter",
+			"Name": "LipSync",
+			"Ids": []
+		},
+		{
+			"Target": "Parameter",
+			"Name": "EyeBlink",
+			"Ids": ["ParamEyeLOpen", "ParamEyeROpen"]
+		}
+	]
+}

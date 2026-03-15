@@ -64,7 +64,54 @@ Return ONLY valid JSON, nothing else.`;
   }
 }
 
+/**
+ * Strips the <emotion> tag from a raw reply and parses the emotion data.
+ * @param {string} rawText - Raw text from the AI (may contain <emotion>...</emotion>)
+ * @returns {{ cleanReply: string, emotion: { state: string, intensity: number } | null }}
+ */
+function parseEmotionTag(rawText) {
+  const match = rawText.match(/<emotion>([\s\S]*?)<\/emotion>/);
+  let emotion = null;
+
+  if (match) {
+    try {
+      const parsed = JSON.parse(match[1].trim());
+      if (parsed.state && typeof parsed.intensity === 'number') {
+        emotion = { state: parsed.state, intensity: Math.min(1, Math.max(0, parsed.intensity)) };
+      }
+    } catch (e) {
+      // Malformed tag — ignore
+    }
+  }
+
+  const cleanReply = rawText.replace(/<emotion>[\s\S]*?<\/emotion>/g, '').trim();
+  return { cleanReply, emotion };
+}
+
+/**
+ * Streams a chat response from Claude, calling onChunk for each text delta.
+ * The raw stream is piped out as-is; emotion marker parsing happens downstream.
+ * @param {string} systemPrompt
+ * @param {{ role: string, content: string }[]} messages
+ * @param {function(string): void} onChunk - Called with each text delta
+ * @returns {Promise<void>} - Resolves when stream is complete
+ */
+async function streamChatMessage(systemPrompt, messages, onChunk) {
+  const stream = client.messages.stream({
+    model:      companion.chatModel,
+    max_tokens: 1024,
+    system:     systemPrompt,
+    messages,
+  });
+
+  stream.on('text', (text) => onChunk(text));
+
+  await stream.finalMessage();
+}
+
 module.exports = {
   sendChatMessage,
+  streamChatMessage,
   extractMemoryFacts,
+  parseEmotionTag,
 };

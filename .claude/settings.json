@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p /Users/gohkenrick/Documents/GitHub/project-goon-drazzers/public/models/Mizuki/mizuki.4096)",
+      "Bash(cp \"/Users/gohkenrick/Documents/GitHub/project-goon-drazzers/mizuki/tuzi mian.moc3\" /Users/gohkenrick/Documents/GitHub/project-goon-drazzers/public/models/Mizuki/mizuki.moc3)",
+      "Bash(cp \"/Users/gohkenrick/Documents/GitHub/project-goon-drazzers/mizuki/tuzi mian.model3.json\" /Users/gohkenrick/Documents/GitHub/project-goon-drazzers/public/models/Mizuki/mizuki.model3.json)",
+      "Bash(cp \"/Users/gohkenrick/Documents/GitHub/project-goon-drazzers/mizuki/tuzi mian.physics3.json\" /Users/gohkenrick/Documents/GitHub/project-goon-drazzers/public/models/Mizuki/mizuki.physics3.json)",
+      "Bash(cp \"/Users/gohkenrick/Documents/GitHub/project-goon-drazzers/mizuki/tuzi mian.cdi3.json\" /Users/gohkenrick/Documents/GitHub/project-goon-drazzers/public/models/Mizuki/mizuki.cdi3.json)",
+      "Bash(cp \"/Users/gohkenrick/Documents/GitHub/project-goon-drazzers/mizuki/tuzi mian.4096/texture_00.png\" /Users/gohkenrick/Documents/GitHub/project-goon-drazzers/public/models/Mizuki/mizuki.4096/texture_00.png)",
+      "Bash(cp \"/Users/gohkenrick/Documents/GitHub/project-goon-drazzers/mizuki/tuzi mian.4096/texture_01.png\" /Users/gohkenrick/Documents/GitHub/project-goon-drazzers/public/models/Mizuki/mizuki.4096/texture_01.png)",
+      "Bash(cp \"/Users/gohkenrick/Documents/GitHub/project-goon-drazzers/mizuki/tuzi mian.4096/texture_02.png\" /Users/gohkenrick/Documents/GitHub/project-goon-drazzers/public/models/Mizuki/mizuki.4096/texture_02.png)"
+    ]
+  }
+}

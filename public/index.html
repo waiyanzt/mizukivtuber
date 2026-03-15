@@ -1,200 +1,188 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="night">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Takodachi — AI Companion</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <title>Mizuki</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0d0d1a; }
+    #live2d-canvas { display: block; width: 100vw; height: 100vh; }
+  </style>
 
-  <!-- ═══════════════════════════════════════════════════════════════════════
-       Live2D Dependencies
-       Load order: Cubism Core → PixiJS → pixi-live2d-display
-       ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- Live2D / PixiJS -->
   <script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pixi.js@7/dist/pixi.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js"></script>
+
+  <!-- MediaPipe FaceMesh -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+  <!-- Spring physics — must load before any module that uses Spring/SPRING_* -->
+  <script src="/js/modules/spring.js"></script>
+
+  <!-- Core companion systems -->
+  <script src="/js/modules/emotionRig.js"></script>
+  <script src="/js/modules/idle.js"></script>
+  <script src="/js/modules/spin.js"></script>
+  <script src="/js/modules/faceTracker.js"></script>
+  <script src="/js/modules/companion.js"></script>
 </head>
-<body class="h-screen flex flex-col overflow-hidden" style="background-color: #0d0d1a;">
+<body>
 
-  <div class="flex flex-col h-full w-full max-w-lg mx-auto">
+  <canvas id="live2d-canvas"></canvas>
 
-    <!-- ═══════════════════════════════════════════════════════════════════
-         DISPLAY ZONE — Live2D Hologram Area
-         ┌─────────────────────────────────────────────────────────────┐
-         │  To swap the model: update modelPath in                     │
-         │  public/js/modules/config.js                                │
-         │  The container and canvas stay — only the path changes.     │
-         └─────────────────────────────────────────────────────────────┘
-         ═══════════════════════════════════════════════════════════════ -->
-    <div class="display-zone" id="display-zone">
+  <script>
+    const MODEL_PATH = '/models/Mizuki/mizuki.model3.json';
 
-      <!-- HUD decorations -->
-      <div class="hud-corner hud-tl"></div>
-      <div class="hud-corner hud-tr"></div>
-      <div class="hud-corner hud-bl"></div>
-      <div class="hud-corner hud-br"></div>
-      <div class="hud-label hud-label-tl">SYS.ACTIVE</div>
-      <div class="hud-label hud-label-tr">v1.0</div>
+    (async () => {
+      // ── 1. Load Live2D model ────────────────────────────────────────────────
+      const canvas = document.getElementById('live2d-canvas');
+      const { Live2DModel } = PIXI.live2d;
 
-      <!-- Ambient glow rings -->
-      <div class="glow-ring ring-1"></div>
-      <div class="glow-ring ring-2"></div>
-      <div class="glow-ring ring-3"></div>
+      const app = new PIXI.Application({
+        view:           canvas,
+        autoStart:      true,
+        backgroundAlpha: 0,
+        antialias:      true,
+        resizeTo:       window,
+        resolution:     window.devicePixelRatio || 1,
+      });
 
-      <!-- ╔══════════════════════════════════════════════════════════╗
-           ║  LIVE2D CONTAINER — id="live2d-container"               ║
-           ║  To swap model: change modelPath in modules/config.js   ║
-           ╚══════════════════════════════════════════════════════════╝ -->
-      <div id="live2d-container" class="live2d-container">
-        <canvas id="live2d-canvas" class="live2d-canvas"></canvas>
+      const model = await Live2DModel.from(MODEL_PATH, { autoInteract: false });
+      app.stage.addChild(model);
 
-        <!-- Fallback shown if Live2D fails to load -->
-        <div id="avatar-fallback" class="avatar-fallback">
-          <div class="avatar-orb">
-            <div class="avatar-orb-inner">🐙</div>
-          </div>
-          <div class="avatar-scan-line"></div>
-        </div>
-      </div>
+      function fit() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        model.scale.set((h * 1.0) / model.height);
+        model.x = w / 2;
+        model.y = h * 0.5;
+        model.anchor.set(0.5, 0.5);
+      }
+      fit();
+      window.addEventListener('resize', fit);
 
-      <!-- Companion identity overlay -->
-      <div class="companion-identity-overlay">
-        <h1 class="companion-name">TAKODACHI 🐙</h1>
-        <p class="companion-subtitle">
-          AI Companion · <span class="status-dot"></span>
-          <span id="companion-status-text">Loading...</span>
-        </p>
-      </div>
+      // ── 2. EmotionRig ───────────────────────────────────────────────────────
+      const emotionRig = new EmotionRig(model);
+      emotionRig.setEmotion('neutral', true); // snap to clean baseline
 
-      <!-- Hologram scanline effect -->
-      <div class="hologram-overlay" aria-hidden="true"></div>
-    </div>
+      // ── 3. IdleLayer ────────────────────────────────────────────────────────
+      const idleLayer = new IdleLayer(model);
 
-    <!-- ═══════════════════════════════════════════════════════════════════
-         CHAT ZONE — Conversation bubbles
-         ═══════════════════════════════════════════════════════════════════ -->
-    <div class="flex flex-col flex-1 overflow-hidden" style="background-color: #0d0d1a;">
+      // ── 3b. SpinLayer ────────────────────────────────────────────────────────
+      const spinLayer = new SpinLayer(model);
 
-      <!-- Chat header -->
-      <div class="chat-header">
-        <div class="flex items-center gap-2">
-          <div class="chat-avatar-mini">🐙</div>
-          <div>
-            <span class="chat-header-name">Takodachi</span>
-            <span class="chat-header-status">
-              <span class="status-dot-sm"></span> Active
-            </span>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button class="btn-icon" id="btn-memory" title="View Memory">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/>
-              <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/>
-            </svg>
-          </button>
-          <button class="btn-icon btn-danger" id="btn-clear-memory" title="Clear Memory">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="3 6 5 6 21 6"/>
-              <path d="M19 6l-1 14H6L5 6"/>
-              <path d="M10 11v6M14 11v6"/>
-              <path d="M9 6V4h6v2"/>
-            </svg>
-          </button>
-        </div>
-      </div>
+      // ── 4. FaceTracker ──────────────────────────────────────────────────────
+      let faceTracker;
 
-      <!-- Messages area -->
-      <div class="chat-messages flex-1" id="chat-messages">
-        <div class="welcome-message">
-          <div class="welcome-icon">🐙</div>
-          <p>Takodachi is ready to chat~</p>
-          <p class="welcome-sub">Say hello to begin your conversation!</p>
-        </div>
-      </div>
+      // ── 5. Start camera — fall back to NullFaceTracker if denied ───────────
+      try {
+        // Quick permissions check before building the full pipeline
+        await navigator.mediaDevices.getUserMedia({ video: true });
+        faceTracker = new FaceTracker((data) => emotionRig.setFaceData(data));
+        await faceTracker.start();
+        console.log('[Mizuki] Camera started ✨');
+      } catch (err) {
+        console.warn('[Mizuki] Camera unavailable — using NullFaceTracker:', err.message);
+        faceTracker = new NullFaceTracker((data) => emotionRig.setFaceData(data));
+        await faceTracker.start();
+      }
 
-      <!-- Typing indicator -->
-      <div class="typing-indicator" id="typing-indicator" style="display:none;">
-        <div class="chat-avatar-mini small">🐙</div>
-        <div class="typing-bubble">
-          <span></span><span></span><span></span>
-        </div>
-      </div>
-    </div>
+      // ── 6. Render loop ──────────────────────────────────────────────────────
+      let lastTime = performance.now();
 
-    <!-- ═══════════════════════════════════════════════════════════════════
-         INPUT ZONE — Message input + send button
-         Future: Replace btn-voice with Web Audio API mic input
-         ═══════════════════════════════════════════════════════════════════ -->
-    <div class="input-zone">
-      <div class="input-container">
+      app.ticker.add(() => {
+        const now  = performance.now();
+        const dt   = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime   = now;
 
-        <!-- Voice button placeholder — future: Web Audio API / WebRTC -->
-        <button class="btn-voice" id="btn-voice" title="Voice input (coming soon)" disabled>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-            <line x1="12" y1="19" x2="12" y2="23"/>
-            <line x1="8" y1="23" x2="16" y2="23"/>
-          </svg>
-        </button>
+        emotionRig.update(dt);
 
-        <textarea
-          id="message-input"
-          class="message-input"
-          placeholder="Say something to Takodachi..."
-          rows="1"
-          maxlength="2000"
-        ></textarea>
+        // idleLayer.currentEmotion = emotionRig.currentEmotion;
+        // idleLayer.update(dt);
 
-        <button class="btn-send" id="btn-send" title="Send message">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="22" y1="2" x2="11" y2="13"/>
-            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-          </svg>
-        </button>
-      </div>
-      <p class="input-hint">
-        Press <kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line
-      </p>
-    </div>
+        // spinLayer.update(dt);
 
-  </div>
+        // model.update() and renderer.render() are handled by PixiJS autoStart
+      });
 
-  <!-- ═══════════════════════════════════════════════════════════════════════
-       MEMORY MODAL
-       ═══════════════════════════════════════════════════════════════════════ -->
-  <div class="modal-overlay" id="memory-modal" style="display:none;">
-    <div class="modal">
-      <div class="modal-header">
-        <h3 id="memory-modal-title">🧠 Takodachi's Memory</h3>
-        <button class="btn-icon" id="btn-close-modal">✕</button>
-      </div>
-      <div class="modal-body" id="memory-content">
-        <p class="loading-text">Loading memory...</p>
-      </div>
-    </div>
-  </div>
+      // ── Debug console API ───────────────────────────────────────────────────
+      const EMOTION_TAGS = [
+        'joy', 'shy', 'sad', 'angry', 'surprised',
+        'thinking', 'excited', 'sleepy', 'neutral',
+      ];
 
-  <!-- ═══════════════════════════════════════════════════════════════════════
-       Scripts — load order matters:
-       1. modules/config.js   — CompanionConfig
-       2. modules/ui.js       — UI helpers
-       3. modules/chat.js     — Chat logic
-       4. modules/memory.js   — Memory modal
-       5. modules/input.js    — Input handling
-       6. modules/live2d.js   — Live2D controller
-       7. app.js              — Orchestrator (init + event wiring)
-       ═══════════════════════════════════════════════════════════════════════ -->
-  <script src="js/modules/config.js"></script>
-  <script src="js/modules/ui.js"></script>
-  <script src="js/modules/chat.js"></script>
-  <script src="js/modules/memory.js"></script>
-  <script src="js/modules/input.js"></script>
-  <script src="js/modules/live2d.js"></script>
-  <script src="js/app.js"></script>
+      window.debug = {
+        /** Spring-interpolate to emotion */
+        setEmotion:  (tag) => emotionRig.setEmotion(tag),
+
+        /** Instant snap to emotion (scene cut) */
+        snapEmotion: (tag) => emotionRig.setEmotion(tag, true),
+
+        /** Re-calibrate face tracker neutral pose */
+        calibrate:   () => faceTracker.calibrate(),
+
+        /** Stop / restart the face tracker */
+        toggleCamera: (() => {
+          let cameraOn = !(faceTracker instanceof NullFaceTracker);
+          return async () => {
+            faceTracker.stop();
+            if (cameraOn) {
+              // Switch to null tracker
+              faceTracker = new NullFaceTracker((data) => emotionRig.setFaceData(data));
+              await faceTracker.start();
+              cameraOn = false;
+              console.log('[debug] Camera OFF — using NullFaceTracker');
+            } else {
+              try {
+                faceTracker = new FaceTracker((data) => emotionRig.setFaceData(data));
+                await faceTracker.start();
+                cameraOn = true;
+                console.log('[debug] Camera ON');
+              } catch (err) {
+                faceTracker = new NullFaceTracker((data) => emotionRig.setFaceData(data));
+                await faceTracker.start();
+                console.warn('[debug] Camera failed — staying on NullFaceTracker:', err.message);
+              }
+            }
+          };
+        })(),
+
+        /** Cycle through all 9 emotions, 1.5s each, logging each one */
+        testAllEmotions: () => {
+          console.log('[debug] Starting emotion cycle:', EMOTION_TAGS.join(', '));
+          EMOTION_TAGS.forEach((tag, i) => {
+            setTimeout(() => {
+              console.log(`[debug] → ${tag}`);
+              emotionRig.setEmotion(tag);
+            }, i * 1500);
+          });
+          setTimeout(() => {
+            emotionRig.setEmotion('neutral');
+            console.log('[debug] Emotion cycle complete → neutral');
+          }, EMOTION_TAGS.length * 1500);
+        },
+
+        /** Spin animations */
+        spin:     (dir = 'right') => spinLayer.spin({ direction: dir }),
+        spinFast: ()              => spinLayer.spin({ speed: 'fast' }),
+        spinSlow: ()              => spinLayer.spin({ speed: 'slow' }),
+
+        /** Send a test message through the streaming pipeline */
+        chat: (msg) => streamResponse(
+          msg || 'Say hello!',
+          emotionRig,
+          (chunk) => process.stdout && process.stdout.write
+            ? process.stdout.write(chunk)
+            : console.log(chunk),
+        ),
+      };
+
+      console.log('[Mizuki] Ready ✨  Try: debug.testAllEmotions()');
+    })();
+  </script>
+
 </body>
 </html>
